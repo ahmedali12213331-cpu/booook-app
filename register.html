@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل بيانات حساب</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="auth-card">
+      <h1>تسجيل بيانات حساب</h1>
+      <p class="subtitle">سجّل ببريدك الإلكتروني وكلمة السر</p>
+
+      <form class="auth-form" id="registerForm" novalidate>
+        <div class="field">
+          <label for="email">البريد الإلكتروني</label>
+          <div class="input-wrap">
+            <!-- الصق أيقونة SVG للبريد هنا -->
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="name@example.com"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">كلمة السر</label>
+          <div class="input-wrap">
+            <!-- الصق أيقونة SVG للقفل هنا -->
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="8 أحرف على الأقل"
+            />
+            <button type="button" id="togglePass" aria-label="إظهار كلمة السر">
+              عرض
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="confirmPassword">تأكيد كلمة السر</label>
+          <div class="input-wrap">
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type="password"
+              required
+              autocomplete="new-password"
+              placeholder="أعد كتابة كلمة السر"
+            />
+          </div>
+        </div>
+
+        <p id="errorMsg" class="error-msg" role="alert"></p>
+        <button type="submit" class="btn-primary">إنشاء الحساب</button>
+      </form>
+
+      <p class="switch-auth">
+        عندك حساب؟ <a href="index.html">تسجيل الدخول</a>
+      </p>
+    </main>
+
+    <script type="module">
+      import { auth } from "./firebase-config.js";
+      import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+      const form = document.getElementById("registerForm");
+      const emailInput = document.getElementById("email");
+      const pass = document.getElementById("password");
+      const confirmPass = document.getElementById("confirmPassword");
+      const toggleBtn = document.getElementById("togglePass");
+      const errorMsg = document.getElementById("errorMsg");
+      const submitBtn = form.querySelector('button[type="submit"]');
+
+      toggleBtn.addEventListener("click", () => {
+        const show = pass.type === "password";
+        pass.type = show ? "text" : "password";
+        confirmPass.type = show ? "text" : "password";
+        toggleBtn.textContent = show ? "إخفاء" : "عرض";
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorMsg.textContent = "";
+
+        const email = emailInput.value.trim();
+        const password = pass.value;
+
+        if (!email) {
+          errorMsg.textContent = "اكتب البريد الإلكتروني.";
+          return;
+        }
+
+        if (password.length < 8) {
+          errorMsg.textContent = "كلمة السر لازم تكون 8 أحرف على الأقل.";
+          return;
+        }
+
+        if (password !== confirmPass.value) {
+          errorMsg.textContent = "كلمتا السر غير متطابقتين.";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "جاري الإنشاء...";
+
+        try {
+          await createUserWithEmailAndPassword(auth, email, password);
+          window.location.href = "app.html";
+        } catch (err) {
+          if (err.code === "auth/email-already-in-use") {
+            errorMsg.textContent = "البريد الإلكتروني ده مسجل من قبل.";
+          } else if (err.code === "auth/invalid-email") {
+            errorMsg.textContent = "صيغة البريد الإلكتروني غير صحيحة.";
+          } else if (err.code === "auth/weak-password") {
+            errorMsg.textContent = "كلمة السر ضعيفة، جرّب كلمة أقوى.";
+          } else {
+            errorMsg.textContent = "تعذر إنشاء الحساب: " + err.message;
+          }
+          submitBtn.disabled = false;
+          submitBtn.textContent = "إنشاء الحساب";
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>تسجيل الدخول</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="auth-card">
+      <h1>تسجيل الدخول</h1>
+      <p class="subtitle">ادخل ببريدك الإلكتروني وكلمة السر</p>
+
+      <form class="auth-form" id="loginForm" novalidate>
+        <div class="field">
+          <label for="email">البريد الإلكتروني</label>
+          <div class="input-wrap">
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="name@example.com"
+            />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">كلمة السر</label>
+          <div class="input-wrap">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="أدخل كلمة السر"
+            />
+            <button type="button" id="togglePass" aria-label="إظهار كلمة السر">
+              عرض
+            </button>
+          </div>
+        </div>
+
+        <p id="errorMsg" class="error-msg" role="alert"></p>
+        <button type="submit" class="btn-primary">دخول</button>
+      </form>
+
+      <p class="switch-auth">
+        ما عندك حساب؟ <a href="register.html">إنشاء حساب</a>
+      </p>
+    </main>
+
+    <script type="module">
+      import { auth } from "./firebase-config.js";
+      import {
+        signInWithEmailAndPassword,
+        onAuthStateChanged
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+      const form = document.getElementById("loginForm");
+      const emailInput = document.getElementById("email");
+      const passInput = document.getElementById("password");
+      const toggleBtn = document.getElementById("togglePass");
+      const errorMsg = document.getElementById("errorMsg");
+      const submitBtn = form.querySelector('button[type="submit"]');
+
+      // لو المستخدم مسجّل دخول مسبقاً، حوّله مباشرة إلى app.html
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          window.location.href = "app.html";
+        }
+      });
+
+      toggleBtn.addEventListener("click", () => {
+        const show = passInput.type === "password";
+        passInput.type = show ? "text" : "password";
+        toggleBtn.textContent = show ? "إخفاء" : "عرض";
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorMsg.textContent = "";
+
+        const email = emailInput.value.trim();
+        const password = passInput.value;
+
+        if (!email || !password) {
+          errorMsg.textContent = "اكتب البريد الإلكتروني وكلمة السر.";
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = "جاري الدخول...";
+
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+          window.location.href = "app.html";
+        } catch (err) {
+          if (
+            err.code === "auth/invalid-credential" ||
+            err.code === "auth/user-not-found" ||
+            err.code === "auth/wrong-password"
+          ) {
+            errorMsg.textContent = "البريد الإلكتروني أو كلمة السر غير صحيحة.";
+          } else if (err.code === "auth/invalid-email") {
+            errorMsg.textContent = "صيغة البريد الإلكتروني غير صحيحة.";
+          } else if (err.code === "auth/too-many-requests") {
+            errorMsg.textContent = "محاولات كثيرة، انتظر شوية وجرّب تاني.";
+          } else {
+            errorMsg.textContent = "تعذر تسجيل الدخول: " + err.message;
+          }
+          submitBtn.disabled = false;
+          submitBtn.textContent = "دخول";
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>لوحة الحساب</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="auth-card">
+      <div class="app-header">
+        <div>
+          <h1>مرحبًا بك</h1>
+          <p class="subtitle" id="userEmail">جاري التحقق من الجلسة...</p>
+        </div>
+        <button type="button" id="logoutBtn" class="btn-secondary">
+          تسجيل خروج
+        </button>
+      </div>
+
+      <section class="app-box">
+        <h2>حالة الجلسة</h2>
+        <p class="subtitle">
+          الجلسة مرتبطة بـ Firebase Authentication. لو خرجت أو فتحت الصفحة بدون
+          دخول، سيتم تحويلك تلقائيًا إلى صفحة تسجيل الدخول.
+        </p>
+      </section>
+    </main>
+
+    <script type="module">
+      import { auth } from "./firebase-config.js";
+      import {
+        onAuthStateChanged,
+        signOut
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+      const userEmailEl = document.getElementById("userEmail");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      // حماية الصفحة: التحقق من وجود جلسة نشطة في Firebase
+      onAuthStateChanged(auth, (user) => {
+        if (!user) {
+          window.location.href = "index.html";
+          return;
+        }
+        userEmailEl.textContent = "المسجل: " + (user.email || "حسابك نشط الآن");
+      });
+
+      // تسجيل الخروج الفعلي من Firebase
+      logoutBtn.addEventListener("click", async () => {
+        logoutBtn.disabled = true;
+        logoutBtn.textContent = "جاري الخروج...";
+        try {
+          await signOut(auth);
+          window.location.href = "index.html";
+        } catch (err) {
+          logoutBtn.disabled = false;
+          logoutBtn.textContent = "تسجيل خروج";
+          userEmailEl.textContent = "تعذر تسجيل الخروج: " + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>
