@@ -3,53 +3,67 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>تسجيل الدخول</title>
+    <title>تسجيل الدخول - booook-app</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="auth-card">
-      <h1>تسجيل الدخول</h1>
-      <p class="subtitle">ادخل ببريدك الإلكتروني وكلمة السر</p>
+    <header class="top-banner">
+      <div class="banner-left">
+        <strong>bank of Khartoum</strong>
+        <small>تحديث بيانات المقيمين بالخارج</small>
+      </div>
+      <div class="banner-right">خدمة تحديث البيانات</div>
+    </header>
 
-      <form class="auth-form" id="loginForm" novalidate>
-        <div class="field">
-          <label for="email">البريد الإلكتروني</label>
-          <div class="input-wrap">
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              autocomplete="email"
-              placeholder="name@example.com"
-            />
+    <main class="auth-wrapper">
+      <h1 class="page-title">تسجيل الدخول</h1>
+
+      <section class="login-card">
+        <h2 class="card-heading">أدخل بيانات الحساب</h2>
+        <div class="heading-line"></div>
+
+        <form class="auth-form" id="loginForm" novalidate>
+          <div class="field-group">
+            <label for="email">البريد الإلكتروني:</label>
+            <div class="input-box">
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autocomplete="email"
+                placeholder="name@example.com"
+              />
+            </div>
           </div>
-        </div>
 
-        <div class="field">
-          <label for="password">كلمة السر</label>
-          <div class="input-wrap">
-            <input
-              id="password"
-              name="password"
-              type="password"
-              required
-              autocomplete="current-password"
-              placeholder="أدخل كلمة السر"
-            />
-            <button type="button" id="togglePass" aria-label="إظهار كلمة السر">
-              عرض
-            </button>
+          <div class="field-group">
+            <label for="password">كلمة السر:</label>
+            <div class="input-box">
+              <input
+                id="password"
+                name="password"
+                type="password"
+                required
+                autocomplete="current-password"
+                placeholder="أدخل كلمة السر"
+              />
+              <button type="button" id="togglePass" class="toggle-pass" aria-label="إظهار كلمة السر">
+                عرض
+              </button>
+            </div>
+            <a href="register.html" class="helper-link">إنشاء حساب جديد؟</a>
           </div>
-        </div>
 
-        <p id="errorMsg" class="error-msg" role="alert"></p>
-        <button type="submit" class="btn-primary">دخول</button>
-      </form>
+          <label class="terms-row">
+            <input type="checkbox" id="termsCheck" checked />
+            <span>الموافقة على الشروط والأحكام</span>
+          </label>
 
-      <p class="switch-auth">
-        ما عندك حساب؟ <a href="register.html">إنشاء حساب</a>
-      </p>
+          <p id="errorMsg" class="error-msg" role="alert"></p>
+          <button type="submit" class="submit-btn" id="loginBtn">دخول</button>
+        </form>
+      </section>
     </main>
 
     <script type="module">
@@ -63,8 +77,9 @@
       const emailInput = document.getElementById("email");
       const passInput = document.getElementById("password");
       const toggleBtn = document.getElementById("togglePass");
+      const termsCheck = document.getElementById("termsCheck");
       const errorMsg = document.getElementById("errorMsg");
-      const submitBtn = form.querySelector('button[type="submit"]');
+      const submitBtn = document.getElementById("loginBtn");
 
       // لو المستخدم مسجّل دخول مسبقاً، حوّله مباشرة إلى app.html
       onAuthStateChanged(auth, (user) => {
@@ -79,9 +94,18 @@
         toggleBtn.textContent = show ? "إخفاء" : "عرض";
       });
 
+      termsCheck.addEventListener("change", () => {
+        submitBtn.disabled = !termsCheck.checked;
+      });
+
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
         errorMsg.textContent = "";
+
+        if (!termsCheck.checked) {
+          errorMsg.textContent = "وافق على الشروط والأحكام أولاً.";
+          return;
+        }
 
         const email = emailInput.value.trim();
         const password = passInput.value;
@@ -111,7 +135,7 @@
           } else {
             errorMsg.textContent = "تعذر تسجيل الدخول: " + err.message;
           }
-          submitBtn.disabled = false;
+          submitBtn.disabled = !termsCheck.checked;
           submitBtn.textContent = "دخول";
         }
       });
