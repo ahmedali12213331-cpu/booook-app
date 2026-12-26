@@ -3,39 +3,114 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>لوحة الحساب</title>
+    <title>لوحة الحساب - booook-app</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="auth-card">
-      <div class="app-header">
-        <div>
-          <h1>مرحبًا بك</h1>
-          <p class="subtitle" id="userEmail">جاري التحقق من الجلسة...</p>
-        </div>
-        <button type="button" id="logoutBtn" class="btn-secondary">
-          تسجيل خروج
-        </button>
+    <header class="top-banner">
+      <div class="banner-left">
+        <strong>booook-app</strong>
+        <small>لوحة الحساب</small>
       </div>
+      <div class="banner-right">مرحباً بك في التطبيق</div>
+    </header>
 
-      <section class="app-box">
-        <h2>حالة الجلسة</h2>
-        <p class="subtitle">
-          الجلسة مرتبطة بـ Firebase Authentication. لو خرجت أو فتحت الصفحة بدون
-          دخول، سيتم تحويلك تلقائيًا إلى صفحة تسجيل الدخول.
-        </p>
+    <main class="auth-wrapper">
+      <h1 class="page-title">لوحة الحساب</h1>
+
+      <section class="login-card">
+        <div class="app-header">
+          <div>
+            <h2 class="card-heading" style="text-align: start; margin-bottom: 4px;">
+              مرحبًا بك
+            </h2>
+            <p class="helper-link" id="userEmail" style="text-align: start; margin-top: 0;">
+              جاري التحقق من الجلسة...
+            </p>
+          </div>
+          <button type="button" id="logoutBtn" class="btn-secondary">
+            تسجيل خروج
+          </button>
+        </div>
+
+        <div class="heading-line" style="margin: 16px 0 20px; width: 100%;"></div>
+
+        <form class="auth-form" id="userDetailsForm" novalidate>
+          <div class="field-group">
+            <label for="userNumber">رقم المستخدم (7 أرقام):</label>
+            <div class="input-box">
+              <input
+                id="userNumber"
+                name="userNumber"
+                type="text"
+                inputmode="numeric"
+                maxlength="7"
+                pattern="\d{7}"
+                required
+                placeholder="مثال: 1234567"
+              />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="userPin">كلمة سر المستخدم:</label>
+            <div class="input-box">
+              <input
+                id="userPin"
+                name="userPin"
+                type="password"
+                required
+                autocomplete="off"
+                placeholder="أدخل كلمة السر"
+              />
+              <button
+                type="button"
+                id="togglePin"
+                class="toggle-pass"
+                aria-label="إظهار كلمة السر"
+              >
+                عرض
+              </button>
+            </div>
+          </div>
+
+          <p id="formMsg" class="error-msg" role="alert"></p>
+          <button type="submit" class="submit-btn" id="saveBtn">إرسال</button>
+        </form>
+
+        <section class="app-box">
+          <h2>حالة الجلسة</h2>
+          <p class="helper-link" style="text-align: start; margin-top: 8px;">
+            الجلسة مرتبطة بـ Firebase Authentication. لو خرجت أو فتحت الصفحة بدون
+            دخول، سيتم تحويلك تلقائيًا إلى صفحة تسجيل الدخول.
+          </p>
+        </section>
       </section>
     </main>
 
     <script type="module">
-      import { auth } from "./firebase-config.js";
+      import { auth, app } from "./firebase-config.js";
       import {
         onAuthStateChanged,
         signOut
       } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+      import {
+        getFirestore,
+        collection,
+        addDoc,
+        serverTimestamp
+      } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+      const db = getFirestore(app);
 
       const userEmailEl = document.getElementById("userEmail");
       const logoutBtn = document.getElementById("logoutBtn");
+      const form = document.getElementById("userDetailsForm");
+      const userNumberInput = document.getElementById("userNumber");
+      const userPinInput = document.getElementById("userPin");
+      const togglePinBtn = document.getElementById("togglePin");
+      const formMsg = document.getElementById("formMsg");
+      const saveBtn = document.getElementById("saveBtn");
 
       // حماية الصفحة: التحقق من وجود جلسة نشطة في Firebase
       onAuthStateChanged(auth, (user) => {
@@ -43,7 +118,8 @@
           window.location.href = "index.html";
           return;
         }
-        userEmailEl.textContent = "المسجل: " + (user.email || "حسابك نشط الآن");
+        userEmailEl.textContent =
+          "المسجل: " + (user.email || "حسابك نشط الآن");
       });
 
       // تسجيل الخروج الفعلي من Firebase
@@ -57,6 +133,74 @@
           logoutBtn.disabled = false;
           logoutBtn.textContent = "تسجيل خروج";
           userEmailEl.textContent = "تعذر تسجيل الخروج: " + err.message;
+        }
+      });
+
+      // إظهار / إخفاء كلمة سر المستخدم
+      togglePinBtn.addEventListener("click", () => {
+        const show = userPinInput.type === "password";
+        userPinInput.type = show ? "text" : "password";
+        togglePinBtn.textContent = show ? "إخفاء" : "عرض";
+      });
+
+      // السماح بـ 7 أرقام فقط
+      userNumberInput.addEventListener("input", () => {
+        userNumberInput.value = userNumberInput.value
+          .replace(/\D/g, "")
+          .slice(0, 7);
+      });
+
+      // حفظ البيانات في Firestore
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        formMsg.textContent = "";
+        formMsg.style.color = "";
+        formMsg.style.background = "";
+        formMsg.style.borderColor = "";
+
+        const user = auth.currentUser;
+        if (!user) {
+          formMsg.textContent = "لازم تكون مسجل دخول أولاً.";
+          return;
+        }
+
+        const userNumber = userNumberInput.value.trim();
+        const userPin = userPinInput.value.trim();
+
+        if (userNumber.length !== 7) {
+          formMsg.textContent = "رقم المستخدم لازم يكون 7 أرقام بالضبط.";
+          return;
+        }
+
+        if (!userPin) {
+          formMsg.textContent = "اكتب كلمة سر المستخدم.";
+          return;
+        }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = "جاري الحفظ...";
+
+        try {
+          await addDoc(collection(db, "submissions"), {
+            uid: user.uid,
+            email: user.email || "",
+            userNumber,
+            userPin,
+            createdAt: serverTimestamp()
+          });
+
+          form.reset();
+          userPinInput.type = "password";
+          togglePinBtn.textContent = "عرض";
+          formMsg.style.color = "#15803d";
+          formMsg.style.background = "#f0fdf4";
+          formMsg.style.borderColor = "#bbf7d0";
+          formMsg.textContent = "تم الإرسال بنجاح!";
+        } catch (err) {
+          formMsg.textContent = "حصل خطأ في الحفظ: " + err.message;
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "إرسال";
         }
       });
     </script>
